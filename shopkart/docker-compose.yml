@@ -1,0 +1,83 @@
+# BDE 5253 Data Engineering Lab: ShopKart stack
+# Lab 1: PostgreSQL (ShopKart's operational source database) + JupyterLab.
+# Lab 2: fx-api, an offline copy of the Frankfurter exchange-rate API (runs on the JupyterLab image).
+# MinIO (Lab 4) and Airflow (Lab 7) will be added to this same file later.
+#
+# Sized for a single 16 GB lab machine. Memory caps keep the whole course stack
+# (PostgreSQL + JupyterLab now, MinIO and Airflow later) inside that budget:
+#   postgres 2 GB + jupyter 4 GB + fx-api 256 MB; Lab 1 needs about 0.6 GB in the notebook.
+#
+# Ports are bound to 127.0.0.1: open http://localhost:8888 on the same machine.
+# Nothing is exposed to the rest of the lab network.
+
+name: shopkart
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: shopkart-postgres
+    environment:
+      POSTGRES_USER: ${PG_USER}
+      POSTGRES_PASSWORD: ${PG_PASSWORD}
+      POSTGRES_DB: ${PG_DB}
+    ports:
+      - "127.0.0.1:${PG_HOST_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 2g
+    restart: unless-stopped
+
+  jupyter:
+    # Built on first `docker compose up -d --build` (needs internet, a few minutes), or loaded with `docker load`.
+    build:
+      context: .
+      dockerfile: docker/jupyter/Dockerfile
+    image: shopkart-jupyter:lab1
+    container_name: shopkart-jupyter
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"   # the student's own UID/GID, from .env
+    environment:
+      PG_HOST: postgres          # service name on the compose network
+      PG_PORT: "5432"            # container port, not the host port
+      PG_USER: ${PG_USER}
+      PG_PASSWORD: ${PG_PASSWORD}
+      PG_DB: ${PG_DB}
+      JUPYTER_TOKEN: ${JUPYTER_TOKEN}
+      PROJECT_ROOT: /home/student/work
+      TZ: Asia/Kolkata           # log timestamps in IST
+    ports:
+      - "127.0.0.1:${JUPYTER_HOST_PORT:-8888}:8888"
+    volumes:
+      - ./:/home/student/work
+    mem_limit: 4g
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  fx-api:
+    # Same image as JupyterLab (same build recipe, so Compose builds it instead of trying to download it).
+    build:
+      context: .
+      dockerfile: docker/jupyter/Dockerfile
+    image: shopkart-jupyter:lab1
+    container_name: shopkart-fx-api
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    command: ["python", "/srv/fx_api/app.py"]
+    environment:
+      FX_SNAPSHOT: /srv/fx_api/brl_inr_snapshot.json
+      FX_FAIL_503: "2016-12,2017-06,2018-03"   # months that fail twice with 503, then succeed
+      FX_FAIL_429: "2017-09,2018-08"           # months that answer 429 + Retry-After on every other call
+    volumes:
+      - ./services/fx_api:/srv/fx_api:ro
+    ports:
+      - "127.0.0.1:${FX_HOST_PORT:-8001}:8000"   # for curl from the lab machine; notebooks use http://fx-api:8000
+    mem_limit: 256m
+    restart: unless-stopped
+
+volumes:
+  pgdata:

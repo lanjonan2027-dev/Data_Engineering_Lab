@@ -1,0 +1,4 @@
+# Keep the build context small: only requirements.txt and the Dockerfile are needed.
+*
+!requirements.txt
+!docker/

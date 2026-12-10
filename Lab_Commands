@@ -1,0 +1,17 @@
+unzip /home/msis/Data_Engg/shopkart_student.zip -d ~
+
+cd ~/shopkart
+
+ls data/olist | wc -l
+
+------
+
+sudo groupadd docker  (Pw: Mahe@123)
+
+sudo usermod -aG docker msis
+
+newgrp docker    (if not found: sudo apt install util-linux-extra)
+
+------
+
+./start.sh

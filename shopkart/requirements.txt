@@ -1,0 +1,29 @@
+# BDE 5253 Data Engineering Lab: Python packages for all labs (Python 3.11)
+# Pinned so every lab machine builds the same environment.
+# Resolved together on 2026-11-26; change versions only as a set.
+
+# Notebooks
+jupyterlab==4.6.6
+ipykernel==7.4.0
+
+# Core data handling (Labs 1-9)
+pandas==3.1.1
+numpy==2.4.6
+pyarrow==26.0.1
+matplotlib==3.11.2
+
+# Databases and APIs (Labs 1-3, 8)
+sqlalchemy==2.1.9
+psycopg[binary]==3.3.9
+requests==2.34.2
+
+# Query engine and lakehouse table format (Labs 3-9)
+duckdb==2.0.1
+deltalake==1.7.0
+
+# Object storage client for MinIO (Labs 4-6, 9)
+boto3==1.44.12
+
+# Data quality (Labs 6, 9)
+great_expectations==1.25.0
+

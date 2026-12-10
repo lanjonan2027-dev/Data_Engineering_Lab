@@ -1,0 +1,13 @@
+.env
+*.zip
+data/olist/
+data/raw/*
+data/bronze/*
+data/silver/*
+data/gold/*
+data/sources/*
+data/state/*
+logs/*
+!**/.gitkeep
+.ipynb_checkpoints/
+__pycache__/
